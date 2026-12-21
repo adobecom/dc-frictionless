@@ -66,8 +66,8 @@ echo "*******************************"
 
 # Navigate to the GitHub Action path and install dependencies
 cd "$GITHUB_ACTION_PATH" || exit
-npm ci
-npx playwright install --with-deps
+npm ci || exit $?
+npx playwright install --with-deps chromium firefox webkit || exit $?
 
 # Run Playwright tests on the specific projects using root-level playwright.config.js
 # This will be changed later
