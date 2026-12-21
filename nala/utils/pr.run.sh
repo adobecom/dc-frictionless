@@ -5,6 +5,29 @@ REPORTER=""
 EXCLUDE_TAGS="--grep-invert nopr"
 EXIT_STATUS=0
 
+case "${NALA_BROWSER:-}" in
+  chromium)
+    BROWSERS=(chromium)
+    PROJECTS=(--project=da-dc-live-chromium --project=mobile-chrome-pixel5)
+    ;;
+  firefox)
+    BROWSERS=(firefox)
+    PROJECTS=(--project=da-dc-live-firefox)
+    ;;
+  webkit)
+    BROWSERS=(webkit)
+    PROJECTS=(--project=da-dc-live-webkit --project=mobile-safari-iPhone12)
+    ;;
+  "")
+    BROWSERS=(chromium firefox webkit)
+    PROJECTS=(--project=da-dc-live-chromium --project=da-dc-live-firefox --project=da-dc-live-webkit --project=mobile-chrome-pixel5 --project=mobile-safari-iPhone12)
+    ;;
+  *)
+    echo "Unsupported NALA_BROWSER: $NALA_BROWSER"
+    exit 2
+    ;;
+esac
+
 echo "GITHUB_REF: $GITHUB_REF"
 echo "GITHUB_HEAD_REF: $GITHUB_HEAD_REF"
 
@@ -60,19 +83,17 @@ REPORTER=$reporter
 
 echo "Running Nala on branch: $FEATURE_BRANCH "
 echo "Tags : ${TAGS:-"No @tags or annotations on this PR"}"
-echo "Run Command : npx playwright test ${TAGS} ${EXCLUDE_TAGS} ${REPORTER}"
+echo "Run Command : npx playwright test ${TAGS} ${EXCLUDE_TAGS} ${PROJECTS[*]} --workers=4 ${REPORTER}"
 echo -e "\n"
 echo "*******************************"
 
 # Navigate to the GitHub Action path and install dependencies
 cd "$GITHUB_ACTION_PATH" || exit
-npm ci
-npx playwright install --with-deps
+npm ci || exit $?
+npx playwright install --with-deps "${BROWSERS[@]}" || exit $?
 
-# Run Playwright tests on the specific projects using root-level playwright.config.js
-# This will be changed later
 echo "*** Running tests on specific projects ***"
-npx playwright test --config=./playwright.config.js ${TAGS} ${EXCLUDE_TAGS} --project=da-dc-live-chromium --project=da-dc-live-firefox --project=da-dc-live-webkit ${REPORTER} || EXIT_STATUS=$?
+npx playwright test --config=./playwright.config.js ${TAGS} ${EXCLUDE_TAGS} "${PROJECTS[@]}" --workers=4 ${REPORTER} || EXIT_STATUS=$?
 
 # Check if tests passed or failed
 if [ $EXIT_STATUS -ne 0 ]; then
