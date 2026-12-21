@@ -79,6 +79,26 @@ Optional environment variables:
 
 More options: `npm run nala help`.
 
+#### Pull request CI
+
+The PR workflow runs three independent browser jobs on Ubuntu 24.04:
+
+| Job | Playwright projects |
+| --- | --- |
+| Chromium | Desktop Chromium and Pixel 5 emulation |
+| Firefox | Desktop Firefox |
+| WebKit | Desktop WebKit and iPhone 12 emulation |
+
+Each job caches npm downloads, installs only its browser and Linux dependencies,
+and runs with four test workers (up to 12 concurrent tests across the three jobs).
+A failed browser does not cancel the others.
+The script still supports running all five projects when `NALA_BROWSER` is unset.
+
+Each job uploads its HTML report and `test-results/` as `nala-<browser>`,
+including failure traces and retained downloads. Artifacts expire after 14 days.
+Runner-local downloads are discarded with the GitHub-hosted runner after the
+job; uploaded artifacts persist until their retention period ends.
+
 #### Acrobat `/tools` pages
 
 See [the plain-language coverage document and latest test results](nala/TEST-COVERAGE.md)

@@ -38,7 +38,7 @@ const config = {
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 7 : 3,
   reporter: process.env.CI
-    ? [['github'], ['list'], ['./nala/utils/base-reporter.js']]
+    ? [['github'], ['html', { outputFolder: 'test-html-results', open: 'never' }], ['list'], ['./nala/utils/base-reporter.js']]
     : [['html', { outputFolder: 'test-html-results' }], ['list'], ['./nala/utils/base-reporter.js']],
   use: {
     actionTimeout: 60000,
