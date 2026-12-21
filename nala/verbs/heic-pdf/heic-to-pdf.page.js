@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
 import BasePage from '../../libs/basepage.js';
 
 export default class HeicToPdfPage extends BasePage {
@@ -51,7 +53,12 @@ export default class HeicToPdfPage extends BasePage {
       this.page.waitForEvent('filechooser'),
       this.selectFile.click(),
     ]);
-    await fileChooser.setFiles(filePath);
+    // Linux infers image/heif for .heic files, which the conversion service rejects.
+    await fileChooser.setFiles({
+      name: path.basename(filePath),
+      mimeType: 'image/heic',
+      buffer: fs.readFileSync(filePath),
+    });
     const downloadButton = this.page.getByTestId('lifecycle-complete-5-download-button');
     await expect(downloadButton).toBeVisible({ timeout: 120000 });
     const [download] = await Promise.all([
