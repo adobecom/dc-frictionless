@@ -6,7 +6,38 @@
 /* eslint-disable compat/compat */
 /* eslint-disable no-underscore-dangle */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { delay } from '../helpers/waitfor.js';
+
+describe('getLocale', () => {
+  const source = readFileSync(resolve(__dirname, '../../dc-shared/scripts/scripts.js'), 'utf8');
+  const start = source.indexOf('const getLocale =');
+  const end = source.indexOf('\nconst getBrowserData', start);
+  const getLocale = runInNewContext(`${source.slice(start, end)}\ngetLocale;`);
+
+  it.each([
+    ['/acrobat', { ietf: 'en-US', prefix: '', region: 'us' }],
+    ['/ca/acrobat', { ietf: 'en-US', prefix: '', region: 'us' }],
+    ['/fr/acrobat', { ietf: 'fr-FR', prefix: '/fr', region: 'fr' }],
+    ['/langstore/ar/acrobat', { ietf: 'en-US', prefix: '/langstore/ar', dir: 'rtl' }],
+  ])('resolves %s without mutating shared locales', (pathname, expected) => {
+    const locales = {
+      '': { ietf: 'en-US' },
+      ca: { ietf: 'en-US' },
+      fr: { ietf: 'fr-FR' },
+      ar: { ietf: 'ar-AE', dir: 'rtl' },
+      langstore: { ietf: 'en-US' },
+    };
+    const original = JSON.parse(JSON.stringify(locales));
+
+    expect(getLocale(locales, pathname)).toEqual(expected);
+    expect(locales).toEqual(original);
+    expect(getLocale(locales, '/langstore/fr/acrobat')).toEqual({ ietf: 'en-US', prefix: '/langstore/fr' });
+    expect(locales).toEqual(original);
+  });
+});
 
 const [setConfig, getConfig] = (() => {
   let config = {};
