@@ -39,7 +39,7 @@ const getLocale = (locales, pathname = window.location.pathname) => {
   const LANGSTORE = 'langstore';
   const split = pathname.split('/');
   const localeString = split[1];
-  const locale = locales[localeString] || locales[''];
+  const locale = { ...(locales[localeString] || locales['']) };
   if (localeString === LANGSTORE) {
     locale.prefix = `/${localeString}/${split[2]}`;
     if (
